@@ -61,4 +61,10 @@ function write(d) {
   return `{\n"at": ${JSON.stringify(d.at)}, "time": ${JSON.stringify(d.time)}, "league": ${JSON.stringify(d.league)},\n"rates": ${JSON.stringify(d.rates)},\n"days": ${JSON.stringify(d.days)},\n"alva": {\n${Object.entries(d.alva).map(([k, r]) => `${JSON.stringify(k)}: ${list(r)}`).join(',\n')}\n},\n"tablets": ${list(d.tablets)},\n"unique": ${list(d.unique)}\n}\n`
 }
 
-module.exports = { ALVA, MARKET, resumen, write }
+/** ¿Toca otra foto? Con 3 horas y 50 minutos ya sí. GitHub se salta pasadas: se intenta a menudo, pero a poe.ninja se le pregunta lo mismo de siempre. `forzar`: lo ha pedido una persona. */
+function toca(prev, ahora, forzar = false) {
+  const de = Date.parse(`${prev?.at}T${prev?.time}:00Z`)
+  return forzar || !Number.isFinite(de) || ahora.getTime() - de >= 230 * 60_000
+}
+
+module.exports = { ALVA, MARKET, resumen, toca, write }

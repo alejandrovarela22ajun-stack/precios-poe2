@@ -2,7 +2,8 @@ name: Precios
 
 on:
   schedule:
-    - cron: '23 */4 * * *'
+    # GitHub se salta muchas pasadas: se intenta cada media hora, y bajar.mjs solo pregunta a poe.ninja si la foto tiene casi 4 horas
+    - cron: '11,41 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 26 }
       - run: node bajar.mjs
+        env: { FORZAR: "${{ github.event_name == 'workflow_dispatch' }}" }
       - name: Guardar
         run: |
           git config user.name 'github-actions[bot]'

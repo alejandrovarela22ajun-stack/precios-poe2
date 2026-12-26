@@ -1,10 +1,11 @@
-// Baja los precios de poe.ninja y los deja en precios.json. Lo lanza GitHub cada 4 horas (.github/workflows/precios.yml).
+// Baja los precios de poe.ninja y los deja en precios.json. GitHub lo intenta cada media hora
+// (.github/workflows/precios.yml), porque se salta muchas pasadas; solo pregunta si la última foto tiene casi 4 horas.
 // Normas de su API (https://poe.ninja/docs/api): solo las direcciones de economía, despacio y diciendo qué programa es. Piden que los programas de
 // escritorio no pregunten desde el PC de cada usuario, sino a través de un servidor propio: es lo que hace este repositorio.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import resumenes from './resumen.cjs'
 
-const { ALVA, MARKET, resumen, write } = resumenes
+const { ALVA, MARKET, resumen, toca, write } = resumenes
 const BASE = 'https://poe.ninja/poe2/api/economy', PROGRAMA = 'poe2-price-snapshot/1.0 (one shared snapshot for a small hobby tool, every 4 hours)'
 const espera = (ms) => new Promise((f) => setTimeout(f, ms))
 async function baja(url) {
@@ -18,6 +19,7 @@ async function baja(url) {
 }
 
 const prev = existsSync('precios.json') ? JSON.parse(readFileSync('precios.json', 'utf8')) : null
+if (!toca(prev, new Date(), process.env.FORZAR === 'true')) { console.log(`La foto es del ${prev.at} a las ${prev.time} UTC: todavía vale.`); process.exit(0) }
 const league = (await baja(`${BASE}/leagues`))?.[0]?.id
 if (typeof league !== 'string' || !league) throw new Error('No sé qué liga es.')
 const listas = {}
