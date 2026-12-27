@@ -67,4 +67,11 @@ function toca(prev, ahora, forzar = false) {
   return forzar || !Number.isFinite(de) || ahora.getTime() - de >= 230 * 60_000
 }
 
-module.exports = { ALVA, MARKET, resumen, toca, write }
+/** ¿Dejo puesta la siguiente pasada? `cadena`: a esta la puso la anterior, así que tiene que haber esperado; si no esperó, daría vueltas sin parar. */
+function sigue(pasadas, yo, cadena, ahora) {
+  if (pasadas.some((p) => p.id !== yo && p.event === 'workflow_dispatch' && p.status !== 'completed')) return 'ya'
+  const mia = pasadas.find((p) => p.id === yo)
+  return !cadena || (mia && ahora.getTime() - Date.parse(mia.created_at) >= 60 * 60_000) ? 'pon' : 'para'
+}
+
+module.exports = { ALVA, MARKET, resumen, sigue, toca, write }

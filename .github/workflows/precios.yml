@@ -2,18 +2,34 @@ name: Precios
 
 on:
   schedule:
-    # GitHub se salta muchas pasadas: se intenta cada media hora, y bajar.mjs solo pregunta a poe.ninja si la foto tiene casi 4 horas
+    # GitHub se salta casi todas: de esto solo se espera que vuelva a poner la cadena si se corta.
+    # Vengan de donde vengan, bajar.mjs solo pregunta a poe.ninja si la foto tiene casi 4 horas
     - cron: '11,41 * * * *'
   workflow_dispatch:
+    inputs:
+      cadena:
+        description: La puso la pasada anterior. Si la lanzas tú, déjalo sin marcar
+        type: boolean
+        default: false
 
 permissions:
   contents: write
-
-concurrency:
-  group: precios
+  actions: write
 
 jobs:
+  # la espera son los 120 minutos del entorno «pausa» (Settings → Environments): no gasta máquina
+  pausa:
+    if: inputs.cadena
+    runs-on: ubuntu-latest
+    environment: { name: pausa, deployment: false }
+    permissions: {}
+    steps:
+      - run: echo Ya
+
   bajar:
+    needs: pausa
+    if: "!cancelled() && needs.pausa.result != 'failure'"
+    concurrency: precios
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,7 +37,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 26 }
       - run: node bajar.mjs
-        env: { FORZAR: "${{ github.event_name == 'workflow_dispatch' }}" }
+        env: { FORZAR: "${{ github.event_name == 'workflow_dispatch' && !inputs.cadena }}" }
       - name: Guardar
         run: |
           git config user.name 'github-actions[bot]'
@@ -30,3 +46,7 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -q -m "Precios del $(date -u '+%d-%m-%Y %H:%M') UTC"
           git push -q
+      - name: Dejar puesta la siguiente
+        if: "!cancelled()"
+        run: node seguir.mjs
+        env: { GITHUB_TOKEN: "${{ github.token }}", CADENA: "${{ inputs.cadena }}" }
